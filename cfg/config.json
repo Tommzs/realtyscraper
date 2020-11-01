@@ -1,0 +1,16 @@
+{
+  "ad_type": "buy",
+  "property_type": "flat",
+  "price_from" : 1000000,
+  "price_to" : 5000000,
+  "room_number" : [4, 5, 6, 7],
+  "region_country": "Czech Republic",
+  "region" : "Praha",
+  "ownership": [1, 4],
+  "building type": [1, 3, 4, 5],
+  "furnishings" : [2, 3],
+  "other" : [1],
+  "size_from": "40",
+  "size_to": "100",
+  "search_text": ""
+}

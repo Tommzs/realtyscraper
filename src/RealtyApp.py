@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 version = "0.1"
+#puf
 
 from BezrealitkyCore import fetch_data_api
 

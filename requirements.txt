@@ -1,3 +1,4 @@
 nose
 psycopg2
+requests
 

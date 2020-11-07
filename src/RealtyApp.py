@@ -2,6 +2,7 @@
 version = "0.1"
 
 from BezrealitkyCore import fetch_data_api
+from Database import Database
 
 import argparse, json, pprint, logging, time
 from pathlib import Path
@@ -9,6 +10,8 @@ from pathlib import Path
 default_config_path = "cfg/config.json"
 max_num_retry = 3
 max_num_fail = 3
+db_api = Database()
+
 
 def parse_args():
     parser = argparse.ArgumentParser(description='RealtyApp periodically checks for new realty ads on certain website and sends notifications new ad is found.')
@@ -18,6 +21,7 @@ def parse_args():
     parser.add_argument('--verbose', help='Show debug logs', action='store_true')
     parser.add_argument('--version', help='Show version', action='store_true')
     return parser.parse_args()
+
 
 def run(config, period):
     logging.info("RealityApp cycle start...")
@@ -52,11 +56,17 @@ def run(config, period):
                 logging.warning("Fetching data from api failed. Current period was canceled.")
             continue
 
-        # Select ids from DB
-        db_ids = [1, 5, 6] #TODO: Replace with database fetch
+        # Select data from DB
+        success = False
+        success, db_data = db_api.fetch_ids_from_db()
         
-        # Extract ids from fetcehd data and compare with db
-        pass
+        # Extract ids from db_data and fetched data and compare
+        db_ids = {record["ad_id"] for record in db_data}
+        fetched_ids = {ad["Id"] for ad in fetched_ads}
+        new_ids = fetched_ids - db_ids
+
+        if len(new_ids) > 0:
+            pass
     
         # Remove ids from database older than <TODO>
         pass

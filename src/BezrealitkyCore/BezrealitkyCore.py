@@ -34,6 +34,18 @@ configuration = {
    'miscellaneous' : []
 }
 
+#List of allowed entries for selected options of the configuration
+allowedConfValues = {
+   'ad_type' : ['prodej', 'pronajem', 'spolubydleni'],
+   'property_type' : ['byt', 'dum', 'pozemek', 'garaz', 'kancelar', 'nebytovy-prostor', 'chata-chalupa'],
+   'country' : ['ceska-republika', 'slovensko'],
+   'dispositions' : ['garsoniera', '1-kk', '1-1', '2-kk', '2-1', '3-kk', '3-1', '4-kk', '4-1', '5-kk', '5-1', '6-kk', '6-1', '7-kk', '7-1', 'ostatni'],
+   'ownership' : ['osobni', 'druzstevni', 'obecni', 'ostatni'],
+   'construction' : ['cihla', 'panel', 'nizkoenergeticky', 'drevostavba', 'ostatni'],
+   'equipped' : ['nevybaveny', 'castecne', 'vybaveny'],
+   'miscellaneous' : ['balkon', 'terasa', 'novostavba', 'garaz', 'vytah', 'sklep', 'lodzie', 'parkovani']
+}
+
 #translation of possible entries in 'miscellaneous' configuration to strings used in URL
 miscellaneousTranslate = {
   'balkon' : 'mirador',
@@ -64,16 +76,100 @@ locationOptions = ['country', 'region', 'district']
 priceOptions = ['price_from', 'price_to']
 extendedOptions = ['ownership', 'construction', 'equipped', 'miscellaneous']
 
+#Checks the validity of the input configuration and performs a copy of defined values to global configuration
+def check_and_copy_config ( config ):
+    #lowercase for all keys and their values of the config dictionary and type check of values
+    for elem in config:
+        key = elem.tolower()
+        if key in ['ad_type', 'property_type']:
+            if not isinstance(config[elem], str):
+                print('Configuration file error: wrong type of value at \'{0}\'. Must be a string.'.format(elem))
+                return 0
+            else:
+                config[key] = config.pop(elem).lower()
 
-def parse_args():
-    parser = argparse.ArgumentParser(description='Parse Bezrealitky.')
-    parser.add_argument('--location', help='This is location')
-    return parser.parse_args()
+        elif key in ['country', 'region', 'district']:
+            if not isinstance(config[elem], str) and config[elem] != None:
+                print('Configuration file error: wrong type of value at \'{0}\'. Must be a string or None.'.format(elem))
+                return 0
+            else:
+                if config[elem] == None:
+                    config[key] = config.pop(elem)
+                else:
+                    config[key] = config.pop(elem).lower()
+        
+        elif key in ['dispositions', 'ownership', 'construction', 'equipped', 'miscellaneous']:
+            if not isinstance(config[elem], list):
+                print('Configuration file error: wrong type of value at \'{0}\'. Must be a list.'.format(elem))
+                return 0
+            for s in config[elem]:
+                if not isinstance(s, str):
+                    print('Configuration file error: wrong type of value at \'{0}\' inside the list. Must be a string.'.format(elem))
+                    return 0
+            config[key] = [s.lower() for s in config.pop([elem])]
+
+        elif key in ['price_from', 'price_to']:
+            if not isinstance(config[elem], int) and config[elem] != None:
+                print('Configuration file error: wrong type of value at \'{0}\'. Must be an integer.'.format(elem))
+                return 0
+            else:
+                config[key] = config.pop(elem)
+        else:
+            print('Configuration file error: unknown option \'{0}\''.format(elem))
+            return 0
+
+    #Check of configuration values, copy to global configuration
+    for confElem in configuration:
+        if confElem in config:
+            if confElem in ['ad_type', 'property_type']:
+                if config[confElem] not in allowedConfValues[confElem]:
+                    print( 'Configuration file error: wrong value at \'{0}\'. Allowed entries are: {1}'.format(confElem, allowedConfValues[confElem]))
+                    return 0
+                else:
+                    configuration[confElem] = config[confElem]
+            
+            elif confElem == 'country':
+                if config['country'] not in allowedConfValues['country']:
+                    print('Configuration file error: wrong value at \'{0}\'. Allowed entries are: {1}'.format('country', allowedConfValues['country']))
+                    return 0
+                else:
+                    if config['country'] == 'slovensko':
+                        configuration['country'] = 'slovensko'
+                    else:
+                        configuration['country'] = None
+
+            elif confElem in ['region', 'district']:
+                configuration[confElem] = config[confElem]
+
+            elif confElem in ['dispositions', 'ownership', 'construction', 'equipped', 'miscellaneous']:
+                for opt in config[confElem]:
+                    if opt not in allowedConfValues[confElem]:
+                        print('Configuration file error: wrong value at \'{0}\'. Allowed entries are: {1}'.format(confElem, allowedConfValues[confElem]))
+                        return 0
+                configuration[confElem] = config[confElem]
+            
+            elif confElem in ['price_from', 'price_to']:
+                if config[confElem] != None and config[confElem] <= 0:
+                    print('Configuration file error: wrong value at \'{0}\'. Must be a positive integer value'.format(confElem))
+                    return 0
+                configuration[confElem] = config[confElem]
+
+            else:
+                print('Unexpected error in configuration processing.')
+                return 0
+
+            if configuration['price_from'] != None and configuration['price_to'] != None:
+                if configuration['price_from'] > configuration['price_to']:
+                    print('Configuration file error: wrong value at \'price_from\' and \'price_to\'. \'price_to\' must be larger than \'price_from\'')
+                    return 0
+
+    return 1
+
 
 def fetch_data_api(config):
 
     #----------------------- CONFIG VALIDITY CHECK -----------------------------
-
+    check_and_copy_config(config)
     #---------------------------------------------------------------------------
 
     #----------------------- URL CREATION --------------------------------------
@@ -99,7 +195,18 @@ def fetch_data_api(config):
     #---------------------------------------------------------------------------
 
     #------------------------ HTTP REQUEST -------------------------------------
-    source = requests.get(url).text
+    try:
+        source = requests.get(url, timeout=5).text
+    except: requests.ConnectionError:
+        print ('Connection error.')
+        return [], False
+    except: requests.HTTPError:
+        print ('HTTP error.')
+        return [], False
+    except: requests.Timeout:
+        print ('Request timed out.')
+        return [],False
+        
     soup = BeautifulSoup ( source, 'lxml' )
     products = soup.find_all("div", "mb-4")[:-2] #last 2 entries are of no interest of us (they are not adverts but something else)
     #---------------------------------------------------------------------------

@@ -22,7 +22,7 @@ from bs4 import BeautifulSoup
 configuration = {
    'ad_type' : 'prodej',
    'property_type' : 'byt',
-   'country' : None,
+   'country' : 'ceska-republika',
    'region' : None,
    'district' : None,
    'dispositions' : [],
@@ -78,98 +78,101 @@ extendedOptions = ['ownership', 'construction', 'equipped', 'miscellaneous']
 
 #Checks the validity of the input configuration and performs a copy of defined values to global configuration
 def check_and_copy_config ( config ):
+    modConfig = {}
     #lowercase for all keys and their values of the config dictionary and type check of values
     for elem in config:
-        key = elem.tolower()
+        key = elem.lower()
         if key in ['ad_type', 'property_type']:
             if not isinstance(config[elem], str):
                 print('Configuration file error: wrong type of value at \'{0}\'. Must be a string.'.format(elem))
-                return 0
+                return False
             else:
-                config[key] = config.pop(elem).lower()
+                modConfig[key] = config[elem].lower()
 
         elif key in ['country', 'region', 'district']:
-            if not isinstance(config[elem], str) and config[elem] != None:
+            if not isinstance(config[elem], str) and config[elem] is not None:
                 print('Configuration file error: wrong type of value at \'{0}\'. Must be a string or None.'.format(elem))
-                return 0
+                return False
             else:
                 if config[elem] == None:
-                    config[key] = config.pop(elem)
+                    modConfig[key] = config[elem]
                 else:
-                    config[key] = config.pop(elem).lower()
+                    modConfig[key] = config[elem].lower()
         
         elif key in ['dispositions', 'ownership', 'construction', 'equipped', 'miscellaneous']:
             if not isinstance(config[elem], list):
                 print('Configuration file error: wrong type of value at \'{0}\'. Must be a list.'.format(elem))
-                return 0
+                return False
             for s in config[elem]:
                 if not isinstance(s, str):
                     print('Configuration file error: wrong type of value at \'{0}\' inside the list. Must be a string.'.format(elem))
-                    return 0
-            config[key] = [s.lower() for s in config.pop([elem])]
+                    return False
+            modConfig[key] = [s.lower() for s in config[elem]]
 
         elif key in ['price_from', 'price_to']:
-            if not isinstance(config[elem], int) and config[elem] != None:
+            if not isinstance(config[elem], int) and config[elem] is not None:
                 print('Configuration file error: wrong type of value at \'{0}\'. Must be an integer.'.format(elem))
-                return 0
+                return False
             else:
-                config[key] = config.pop(elem)
+                modConfig[key] = config[elem]
         else:
             print('Configuration file error: unknown option \'{0}\''.format(elem))
-            return 0
+            return False
 
     #Check of configuration values, copy to global configuration
     for confElem in configuration:
-        if confElem in config:
+        if confElem in modConfig:
             if confElem in ['ad_type', 'property_type']:
-                if config[confElem] not in allowedConfValues[confElem]:
+                if modConfig[confElem] not in allowedConfValues[confElem]:
                     print( 'Configuration file error: wrong value at \'{0}\'. Allowed entries are: {1}'.format(confElem, allowedConfValues[confElem]))
-                    return 0
+                    return False
                 else:
-                    configuration[confElem] = config[confElem]
+                    configuration[confElem] = modConfig[confElem]
             
             elif confElem == 'country':
-                if config['country'] not in allowedConfValues['country']:
+                if modConfig['country'] not in allowedConfValues['country']:
                     print('Configuration file error: wrong value at \'{0}\'. Allowed entries are: {1}'.format('country', allowedConfValues['country']))
-                    return 0
+                    return False
                 else:
-                    if config['country'] == 'slovensko':
+                    if modConfig['country'] == 'slovensko':
                         configuration['country'] = 'slovensko'
                     else:
                         configuration['country'] = None
 
             elif confElem in ['region', 'district']:
-                configuration[confElem] = config[confElem]
+                configuration[confElem] = modConfig[confElem]
 
             elif confElem in ['dispositions', 'ownership', 'construction', 'equipped', 'miscellaneous']:
-                for opt in config[confElem]:
+                for opt in modConfig[confElem]:
                     if opt not in allowedConfValues[confElem]:
                         print('Configuration file error: wrong value at \'{0}\'. Allowed entries are: {1}'.format(confElem, allowedConfValues[confElem]))
-                        return 0
-                configuration[confElem] = config[confElem]
+                        return False
+                configuration[confElem] = modConfig[confElem]
             
             elif confElem in ['price_from', 'price_to']:
-                if config[confElem] != None and config[confElem] <= 0:
+                if modConfig[confElem] is not None and modConfig[confElem] <= 0:
                     print('Configuration file error: wrong value at \'{0}\'. Must be a positive integer value'.format(confElem))
-                    return 0
-                configuration[confElem] = config[confElem]
+                    return False
+                configuration[confElem] = modConfig[confElem]
 
             else:
                 print('Unexpected error in configuration processing.')
-                return 0
+                return False
 
-            if configuration['price_from'] != None and configuration['price_to'] != None:
-                if configuration['price_from'] > configuration['price_to']:
-                    print('Configuration file error: wrong value at \'price_from\' and \'price_to\'. \'price_to\' must be larger than \'price_from\'')
-                    return 0
+    if configuration['price_from'] is not None and configuration['price_to'] is not None:
+        if configuration['price_from'] > configuration['price_to']:
+            print('Configuration file error: wrong value at \'price_from\' and \'price_to\'. \'price_to\' must be larger than \'price_from\'')
+            return False
 
-    return 1
+    return True
 
 
 def fetch_data_api(config):
 
     #----------------------- CONFIG VALIDITY CHECK -----------------------------
-    check_and_copy_config(config)
+    if check_and_copy_config(config) == False:
+        print('Configuration check failed.')
+        return [], False
     #---------------------------------------------------------------------------
 
     #----------------------- URL CREATION --------------------------------------
@@ -197,39 +200,43 @@ def fetch_data_api(config):
     #------------------------ HTTP REQUEST -------------------------------------
     try:
         source = requests.get(url, timeout=5).text
-    except: requests.ConnectionError:
+    except requests.ConnectionError:
         print ('Connection error.')
         return [], False
-    except: requests.HTTPError:
+    except requests.HTTPError:
         print ('HTTP error.')
         return [], False
-    except: requests.Timeout:
+    except requests.Timeout:
         print ('Request timed out.')
-        return [],False
+        return [], False
         
     soup = BeautifulSoup ( source, 'lxml' )
     products = soup.find_all("div", "mb-4")[:-2] #last 2 entries are of no interest of us (they are not adverts but something else)
     #---------------------------------------------------------------------------
 
+    foundAds = []
     #------------------------ PARSING AD INFO ----------------------------------
     for product in products:
+        id = int(product.find("article").attrs.get("id").split('-')[1])
         info = ' '.join(product.find("p", "product__info-text").text.split())
         productBody = product.find("div", "product__body")
         name = productBody.find('strong').text
         note = productBody.find("p", "product__note").text.strip()
         price = productBody.find("strong", "product__value").text.strip()
-        link = productBody.find('a').attrs.get("href")
+        link = 'https://www.bezrealitky.cz' + productBody.find('a').attrs.get("href")
 
-##        print ( name )
-##        print ( price )
-##        print ( note )
-##        print ( link )
-##        print ( info )
-##        print ('-----------------------------------------------------------------')
+        foundAds.append({"Id" : id, "Price" : price, "Address" : name, "Info" : note, "Link" : link, "Description" : info})
+        print( id )
+        print ( name )
+        print ( price )
+        print ( note )
+        print ( link )
+        print ( info )
+        print ('-----------------------------------------------------------------')
     #---------------------------------------------------------------------------
 
 
-    return [{"Id" : 1, "Price" : 1000000}, {"Id" : 2, "Price" : 5500000}], True
+    return foundAds, True
 
 
 configFile = None
@@ -241,7 +248,7 @@ def parse_arguments ():
     args = parser.parse_args()
     configFile = args.configfile
 
-    return 1
+    return True
 
 
 #Check function for argument parser. Checks the validity of the path to the configuration file
@@ -257,10 +264,10 @@ class argActionFile ( argparse.Action ):
 
 
 if __name__ == "__main__":
-    if parse_arguments() == 0:
+    if parse_arguments() == False:
       exit ( 1 )
 
-    if configFile != None:
+    if configFile is not None:
        try:
             with open (configFile) as json_fin:
                 config = json.load(json_fin)
@@ -270,6 +277,8 @@ if __name__ == "__main__":
        except json.JSONDecodeError:
             print ( 'Invalid format of JSON configuration file.' )
             exit ( 1 )
+    else:
+        config = configuration
 
     print(fetch_data_api(config))
 

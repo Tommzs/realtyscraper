@@ -1,4 +1,6 @@
 # -*- coding: utf-8 -*-
+import json
+import os
 import argparse
 import urllib.request, urllib.error, urllib.parse
 import requests
@@ -183,7 +185,7 @@ def fetch_data_api(config):
            url = url + '/{0}'.format(configuration[loc])
 
     if configuration['dispositions']:
-        url = url + '/{0}'.format(','.join(dispositions))
+        url = url + '/{0}'.format(','.join(configuration['dispositions']))
 
     url = url + '?'
 
@@ -242,6 +244,8 @@ def fetch_data_api(config):
 configFile = None
 #CLI arguments parser
 def parse_arguments ():
+    global configFile
+
     parser = argparse.ArgumentParser()
     parser.add_argument ( '-f', dest = 'configfile', type = str, action = argActionFile, help = 'Path to configuration file.', metavar = 'Config file' )
 

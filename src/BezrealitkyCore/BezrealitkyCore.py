@@ -24,7 +24,7 @@ from bs4 import BeautifulSoup
 configuration = {
    'ad_type' : 'prodej',
    'property_type' : 'byt',
-   'country' : 'ceska-republika',
+   'country' : None,
    'region' : None,
    'district' : None,
    'dispositions' : [],
@@ -40,7 +40,7 @@ configuration = {
 allowedConfValues = {
    'ad_type' : ['prodej', 'pronajem', 'spolubydleni'],
    'property_type' : ['byt', 'dum', 'pozemek', 'garaz', 'kancelar', 'nebytovy-prostor', 'chata-chalupa'],
-   'country' : ['ceska-republika', 'slovensko'],
+   'country' : ['ceska-republika', 'slovensko', None],
    'dispositions' : ['garsoniera', '1-kk', '1-1', '2-kk', '2-1', '3-kk', '3-1', '4-kk', '4-1', '5-kk', '5-1', '6-kk', '6-1', '7-kk', '7-1', 'ostatni'],
    'ownership' : ['osobni', 'druzstevni', 'obecni', 'ostatni'],
    'construction' : ['cihla', 'panel', 'nizkoenergeticky', 'drevostavba', 'ostatni'],
@@ -195,11 +195,12 @@ def fetch_data_api(config):
 
     for extOpt in extendedOptions:
         if configuration[extOpt]:
-           for x in enumerate(extOpt):
+           for x in enumerate(configuration[extOpt]):
                url = url + '{0}[{1}]={2}&'.format(extendedOptionsURLStr[extOpt], x[0], x[1])
     #---------------------------------------------------------------------------
 
     #------------------------ HTTP REQUEST -------------------------------------
+    # print ( url )
     try:
         source = requests.get(url, timeout=5).text
     except requests.ConnectionError:
@@ -225,16 +226,19 @@ def fetch_data_api(config):
         name = productBody.find('strong').text
         note = productBody.find("p", "product__note").text.strip()
         price = productBody.find("strong", "product__value").text.strip()
-        link = 'https://www.bezrealitky.cz' + productBody.find('a').attrs.get("href")
+        link = productBody.find('a').attrs.get("href")
+
+        if 'https://www.bezrealitky.cz' not in link:
+            link = 'https://www.bezrealitky.cz' + link
 
         foundAds.append({"Id" : id, "Price" : price, "Address" : name, "Info" : note, "Link" : link, "Description" : info})
-        print( id )
-        print ( name )
-        print ( price )
-        print ( note )
-        print ( link )
-        print ( info )
-        print ('-----------------------------------------------------------------')
+        # print( id )
+        # print ( name )
+        # print ( price )
+        # print ( note )
+        # print ( link )
+        # print ( info )
+        # print ('-----------------------------------------------------------------')
     #---------------------------------------------------------------------------
 
 

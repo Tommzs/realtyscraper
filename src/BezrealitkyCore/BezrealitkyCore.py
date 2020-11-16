@@ -213,7 +213,7 @@ def fetch_data_api(config):
         print ('Request timed out.')
         return [], False
         
-    soup = BeautifulSoup ( source, 'lxml' )
+    soup = BeautifulSoup ( source, 'html.parser' )
     products = soup.find_all("div", "mb-4")[:-2] #last 2 entries are of no interest of us (they are not adverts but something else)
     #---------------------------------------------------------------------------
 
@@ -227,6 +227,8 @@ def fetch_data_api(config):
         note = productBody.find("p", "product__note").text.strip()
         price = productBody.find("strong", "product__value").text.strip()
         link = productBody.find('a').attrs.get("href")
+
+        price = int(price.strip("Kč").replace(".","")) #quick and dirty, locale did not work correctly
 
         if 'https://www.bezrealitky.cz' not in link:
             link = 'https://www.bezrealitky.cz' + link

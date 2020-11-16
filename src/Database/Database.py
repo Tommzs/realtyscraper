@@ -25,6 +25,16 @@ class Database:
         return self.select(table="ad")
 
     
+    def push_new_ads(self, new_ads):
+        for ad in new_ads:
+            self.insert(table="ad", columns=["ad_id", "price"], values=[ad["Id"], ad["Price"]])
+
+    
+    def remove_ids_from_db(self, ids):
+        for id in ids:
+            self.remove(table="ad", id=id)
+
+    
     def select(self, table, columns=["*"]):
         sql_select = f"""
         SELECT
@@ -36,11 +46,31 @@ class Database:
         with self.connection.cursor(cursor_factory=RealDictCursor) as cursor:
             cursor.execute(sql_select)
             results_dict = cursor.fetchall()
-        
-            if len(results_dict) > 0:
-                return True, results_dict
-            else:
-                return False, None
+
+            return True, results_dict
+        return False, None
+
+
+    def insert(self, table, values, columns):
+        sql_insert = f"""
+        INSERT INTO {table} ({",".join([col for col in columns])})
+        VALUES ({",".join([str(val) for val in values])})
+        """
+
+        with self.connection.cursor(cursor_factory=RealDictCursor) as cursor:
+            cursor.execute(sql_insert)
+            self.connection.commit()
+
+    
+    def remove(self, table, id):
+        sql_delete = f"""
+        DELETE FROM {table}
+        WHERE id = {id};
+        """
+
+        with self.connection.cursor(cursor_factory=RealDictCursor) as cursor:
+            cursor.execute(sql_delete)
+            self.connection.commit()
 
 
 if __name__ == "__main__":

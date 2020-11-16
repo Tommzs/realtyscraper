@@ -1,14 +1,14 @@
 {
    "ad_type" : "prodej",
-   "property_type" : "dum",
+   "property_type" : "byt",
    "country": "ceska-republika",
    "region" : "praha",
    "district" : null,
-   "dispositions" : [],
-   "price_from" : null,
-   "price_to" : null,
-   "ownership" : [],
-   "construction" : [],
+   "dispositions" : ["1-1", "2-kk", "2-1", "3-kk"],
+   "price_from" : 3000000,
+   "price_to" : 6000000,
+   "ownership" : ["osobni", "ostatni"],
+   "construction" : ["cihla", "nizkoenergeticky", "drevostavba", "ostatni"],
    "equipped" : [],
    "miscellaneous" : ["novostavba"]
 }

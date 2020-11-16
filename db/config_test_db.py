@@ -12,7 +12,8 @@ try:
     CREATE TABLE ad
     (ID          INT     PRIMARY KEY     GENERATED ALWAYS AS IDENTITY,
     AD_ID        INT                     NOT NULL,
-    POSTING_DATE DATE                    NOT NULL       DEFAULT     CURRENT_DATE);
+    PRICE        INT                     NOT NULL,
+    POSTING_TIME TIMESTAMP               NOT NULL       DEFAULT     CURRENT_TIMESTAMP);
     """
 
     cursor.execute(create_table_query)

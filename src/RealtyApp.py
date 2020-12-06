@@ -93,9 +93,8 @@ def run(config, period, core, single_run):
         if len(new_ads) > 0:
             for ad in new_ads:
                 message = create_message(ad)
-                if cycle_number > 1 or single_run: 
+                if cycle_number > 1 or (single_run and len(db_data) > 0): 
                     notification_service.send_notification(message)
-                    print("NOTIFICATION SEND")
                     last_notification_send = datetime.now().timestamp()
                 else:
                     logging.info("No notifications in first cycle to avoid spamming with notifications.")

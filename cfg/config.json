@@ -4,15 +4,15 @@
    "country": "ceska-republika",
    "region" : ["praha"],
    "district" : [],
-   "dispositions" : ["1-1", "2-kk", "2-1", "3-kk", "6+"],
+   "dispositions" : ["1-1", "2-kk", "2-1", "3-kk"],
    "price_from" : 3000000,
-   "price_to" : null,
-   "floor_from" : 5,
+   "price_to" : 5000000,
+   "floor_from" : 1,
    "floor_to" : null,
-   "area_from" : 100,
+   "area_from" : 38,
    "area_to" : null,
    "ownership" : ["osobni", "ostatni"],
    "construction" : ["cihla", "nizkoenergeticky", "drevostavba", "ostatni"],
    "equipped" : [],
-   "miscellaneous" : ["novostavba"]
+   "miscellaneous" : []
 }

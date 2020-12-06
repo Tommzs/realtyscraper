@@ -10,4 +10,4 @@ COPY . .
 RUN pip install --no-cache-dir -r requirements.txt
 
 # run the command
-CMD ["python", "src/RealtyApp.py","--device_group", "gs2732","--verbose"]
+CMD ["python", "src/RealtyApp.py","--core", "SrealityCore", "--device_group", "gs2732","--verbose"]

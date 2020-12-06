@@ -11,7 +11,7 @@ try:
     create_table_query = """
     CREATE TABLE ad
     (ID          INT     PRIMARY KEY     GENERATED ALWAYS AS IDENTITY,
-    AD_ID        INT                     NOT NULL,
+    AD_ID        BIGINT                  NOT NULL,
     PRICE        INT                     NOT NULL,
     POSTING_TIME TIMESTAMP               NOT NULL       DEFAULT     CURRENT_TIMESTAMP);
     """

@@ -1,9 +1,9 @@
 # -*- coding: utf-8 -*-
-version = "0.1"
+version = "1.0"
 
-from BezrealitkyCore import fetch_data_api
 from Database import Database
 from NotificationService import NotificationService
+import importlib
 
 import argparse, json, pprint, logging, time, calendar
 from pathlib import Path
@@ -18,20 +18,26 @@ notification_service = None
 
 def parse_args():
     parser = argparse.ArgumentParser(description='RealtyApp periodically checks for new realty ads on certain website and sends notifications new ad is found.')
+    parser.add_argument('--core', help='Core to be used (eg. BezrealitkyCore', default='SrealityCore', required=True)
     parser.add_argument('--period', help='Execution period [s]', default=60, required=False)
     parser.add_argument('--emails', help='Emails for notifications (separated by commas)', required=False)
     parser.add_argument('--device_group', help='Group used by PushSafer to send notifications', required=False)
     parser.add_argument('--config', help='Path to config file', default=default_config_path, required=False)
     parser.add_argument('--use_email', help='Use Emails instead of PushSafer as notification service', action='store_true')
+    parser.add_argument('--single_run', help='Single run only (to allow this script to be scheduled instead of running continuously.', action='store_true')
     parser.add_argument('--verbose', help='Show debug logs', action='store_true')
     parser.add_argument('--version', help='Show version', action='store_true')
     return parser.parse_args()
 
 
-def run(config, period):
+def run(config, period, core, single_run):
+    logging.info("Importing Core module")
+    core = importlib.import_module(core)
+
     logging.info("RealityApp cycle start...")
     num_total_fail = 0
     cycle_number = 1
+    last_notification_send = datetime.now().timestamp()
     
     continue_run = True
     while(continue_run):
@@ -40,7 +46,7 @@ def run(config, period):
         success = False
         for try_num in range(1, max_num_retry+1):
             logging.info(f"Fetching data from api, try {try_num}")
-            fetched_ads, success = fetch_data_api(config)
+            fetched_ads, success = core.fetch_data_api(config)
 
             if success:
                 logging.info("Fetching data successful.")
@@ -53,8 +59,8 @@ def run(config, period):
         # Handle failure   
         if not success:
             num_total_fail += 1
-            #TODO: Send notification to the user
             if num_total_fail >= max_num_fail:
+                notification_service.send_notification("Fetching data from api/db failed too many times. Exiting app.")
                 logging.error("Fetching data from api/db failed too many times. Exiting app.")
                 continue_run = False
             else:
@@ -67,8 +73,8 @@ def run(config, period):
         # Handle failure 
         if not success:
             num_total_fail += 1
-            #TODO: Send notification to the user
             if num_total_fail >= max_num_fail:
+                notification_service.send_notification("Fetching data from api/db failed too many times. Exiting app.")
                 logging.error("Fetching data from api/db failed too many times. Exiting app.")
                 continue_run = False
             else:
@@ -83,26 +89,36 @@ def run(config, period):
         new_ads = [ad for ad in fetched_ads if ad["Id"] in new_ids]
 
         # Send notification and add IDs to db
+        datetime_now = datetime.now()
         if len(new_ads) > 0:
             for ad in new_ads:
                 message = create_message(ad)
-                notification_service.send_notification(message)
+                if cycle_number > 1 or single_run: 
+                    notification_service.send_notification(message)
+                    print("NOTIFICATION SEND")
+                    last_notification_send = datetime.now().timestamp()
+                else:
+                    logging.info("No notifications in first cycle to avoid spamming with notifications.")
             db_api.push_new_ads(new_ads)
     
         # Remove ids from database older than 1 month or more (month diff > 1)
-        current_month = datetime.now().month
-        ids_to_remove = [ad["id"] for ad in db_data if (current_month - (ad["posting_time"].month % 12)) > 1]
+        
+        current_month = datetime_now.month
+        ids_to_remove = [ad["id"] for ad in db_data if month_diff(current_month, ad["posting_time"].month) > 1]
         db_api.remove_ids_from_db(ids_to_remove)
 
         # Check if notification was send in last 24h
-        # Not implemented yet
+        if (datetime_now.timestamp() - last_notification_send) > (60*60*24):
+            notification_service.send_notification("There was no new ad in 24 hours")
+            last_notification_send = datetime.now().timestamp()
 
         cycle_number += 1
-        time.sleep(period)
+
+        if not single_run:
+            time.sleep(period)
         
 
-    print(fetch_data_api())
-
+    logging.info("RealtyApp exits.")
 
 def create_message(ad):
     message = {
@@ -112,6 +128,13 @@ def create_message(ad):
         "URL Title" : "Odkaz na inzerat"
         }
     return message
+
+
+def month_diff(current, posting):
+    if posting > current:
+        current += 12
+    return (current - posting)
+
 
 
 if __name__ == "__main__":
@@ -140,6 +163,6 @@ if __name__ == "__main__":
         with open(config_file) as json_file:
             config = json.load(json_file)
             logging.info(f"\nLoaded config:\n{pprint.pformat(config)}")
-            run(config, args.period)
+            run(config, args.period, args.core, args.single_run)
     else:
         logging.error(f"Config file '{config_file.absolute()}' not found...")

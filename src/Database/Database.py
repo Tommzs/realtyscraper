@@ -19,20 +19,36 @@ class Database:
             raise Exception("Username or password for database was not found. Please define ELEPHANTSQL_USER and ELEPHANTSQL_PASSWORD global variables.")
 
         self.connection = psycopg2.connect(user=username, password=password, host=self.HOST_URL, database=self.DB_NAME)
+        self.instance_id = 0
 
+
+    def create_instance_table(self, instance_id):
+        create_table_query = f"""
+            CREATE TABLE ad_{instance_id}
+            (ID          INT     PRIMARY KEY     GENERATED ALWAYS AS IDENTITY,
+            AD_ID        BIGINT                  NOT NULL,
+            PRICE        INT                     NOT NULL,
+            POSTING_TIME TIMESTAMP               NOT NULL       DEFAULT     CURRENT_TIMESTAMP);
+            """
+        with self.connection.cursor() as cursor:
+            cursor.execute(create_table_query)
+            self.connection.commit()
+            self.instance_id = instance_id
+            return True
+        return False
 
     def fetch_ids_from_db(self):
-        return self.select(table="ad")
+        return self.select(table=f"ad_{self.instance_id}")
 
     
     def push_new_ads(self, new_ads):
         for ad in new_ads:
-            self.insert(table="ad", columns=["ad_id", "price"], values=[ad["Id"], ad["Price"]])
+            self.insert(table=f"ad_{self.instance_id}", columns=["ad_id", "price"], values=[ad["Id"], ad["Price"]])
 
     
     def remove_ids_from_db(self, ids):
         for id in ids:
-            self.remove(table="ad", id=id)
+            self.remove(table=f"ad_{self.instance_id}", id=id)
 
     
     def select(self, table, columns=["*"]):

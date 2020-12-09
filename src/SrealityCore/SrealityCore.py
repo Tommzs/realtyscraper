@@ -63,7 +63,7 @@ sreality_url_params = {
     'dispositions': 'category_sub_cb',
     'country': 'locality_country_id',
     'region': 'locality_region_id',
-    'district': 'locality_district_id',
+    'district': 'locality_entity_id',
     'building_condition': 'building_condition',
     'miscellaneous1': 'something_more1',
     'miscellaneous2': 'something_more2',
@@ -110,6 +110,13 @@ sreality_region_translate = {
     'ustecky': 4,
     'vysocina': 13,
     'zlinsky': 9
+}
+
+sreality_region_id_translate = {
+    'zizkov' : 14971,
+    'vinohrady' : 14967,
+    'holesovice' : 14959,
+    'nove-mesto' : 14951
 }
 
 sreality_dispositions_translate = {
@@ -180,7 +187,7 @@ sreality_special_attributes_division = {
 }
 
 sreality_multipleChoice_options = [
-    'dispositions', 'region', 'building_condition', 'construction', 'ownership']
+    'dispositions', 'region', 'district', 'building_condition', 'construction', 'ownership']
 sreality_interval_options = {
     'floor': ['floor_from', 'floor_to'],
     'area': ['area_from', 'area_to'],
@@ -284,7 +291,11 @@ def check_and_copy_config(config):
                 configuration['region'] = [sreality_region_translate[r] for r in modConfig['region']]
 
             elif confElem == 'district':
-                configuration[confElem] = []
+                for r in modConfig[confElem]:
+                    if r not in sreality_region_id_translate:
+                        print('Configuration file error: wrong value at \'{0}\'. Allowed entries are: {1}'.format(confElem, allowedConfValues[confElem]))
+                        return False
+                configuration['district'] = [sreality_region_id_translate[r] for r in modConfig['district']]
 
             elif confElem == 'dispositions':
                 tempDispositions = []

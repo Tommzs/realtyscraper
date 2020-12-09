@@ -8,6 +8,7 @@ import importlib
 import argparse, json, pprint, logging, time, calendar
 from pathlib import Path
 from datetime import datetime
+from random import randint
 
 default_config_path = "cfg/config.json"
 max_num_retry = 3
@@ -25,12 +26,17 @@ def parse_args():
     parser.add_argument('--config', help='Path to config file', default=default_config_path, required=False)
     parser.add_argument('--use_email', help='Use Emails instead of PushSafer as notification service', action='store_true')
     parser.add_argument('--single_run', help='Single run only (to allow this script to be scheduled instead of running continuously.', action='store_true')
+    parser.add_argument('--instance', help='Unique ID of instance', default=randint(0, 9223372036854775807), required=False)
     parser.add_argument('--verbose', help='Show debug logs', action='store_true')
     parser.add_argument('--version', help='Show version', action='store_true')
     return parser.parse_args()
 
 
-def run(config, period, core, single_run):
+def run(config, period, core, single_run, instance_id):
+
+    if not db_api.create_instance_table(instance_id):
+        logging.error("Table was not created sucesfully")
+
     logging.info("Importing Core module")
     core = importlib.import_module(core)
 
@@ -119,6 +125,7 @@ def run(config, period, core, single_run):
 
     logging.info("RealtyApp exits.")
 
+
 def create_message(ad):
     message = {
         "Message": f"{ad['Price']:,}, {ad['Address']}, {ad['Description']}",
@@ -162,6 +169,6 @@ if __name__ == "__main__":
         with open(config_file) as json_file:
             config = json.load(json_file)
             logging.info(f"\nLoaded config:\n{pprint.pformat(config)}")
-            run(config, args.period, args.core, args.single_run)
+            run(config, args.period, args.core, args.single_run, args.instance)
     else:
         logging.error(f"Config file '{config_file.absolute()}' not found...")

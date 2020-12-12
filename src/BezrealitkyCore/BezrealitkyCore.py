@@ -46,11 +46,20 @@ allowedConfValues = {
    'property_type' : ['byt', 'dum', 'pozemek', 'garaz', 'kancelar', 'nebytovy-prostor', 'chata-chalupa'],
    'country' : ['ceska-republika', 'slovensko', None],
    'region': ['jihocesky', 'jihomoravsky', 'karlovarsky', 'kralovehradecky', 'liberecky', 'moravskoslezsky', 'olomoucky', 'pardubicky', 'plzensky', 'praha', 'stredocesky', 'ustecky', 'vysocina', 'zlinsky'],
+   'district' : ['holesovice', 'nove-mesto', 'zizkov', 'vinohrady'],
    'dispositions' : ['garsoniera', '1-kk', '1-1', '2-kk', '2-1', '3-kk', '3-1', '4-kk', '4-1', '5-kk', '5-1', '6-kk', '6-1', '7-kk', '7-1', 'ostatni'],
    'ownership' : ['osobni', 'druzstevni', 'obecni', 'ostatni'],
    'construction' : ['cihla', 'panel', 'nizkoenergeticky', 'drevostavba', 'ostatni'],
    'equipped' : ['nevybaveny', 'castecne', 'vybaveny'],
    'miscellaneous' : ['balkon', 'terasa', 'novostavba', 'garaz', 'vytah', 'sklep', 'lodzie', 'parkovani']
+}
+
+#translation of possible entries in 'district' configuration to strings used in URL
+bezrealitky_districtTranslate = {
+    'holesovice' : 'praha-holesovice',
+    'zizkov' : 'praha-zizkov',
+    'nove-mesto' : 'praha-nove-mesto',
+    'vinohrady' : 'praha-vinohrady'
 }
 
 #translation of possible entries in 'miscellaneous' configuration to strings used in URL
@@ -174,6 +183,9 @@ def check_and_copy_config ( config ):
 
             elif confElem == 'district':
                 if modConfig[confElem]:
+                    if modConfig[confElem][0] not in allowedConfValues['district']:
+                        print('Configuration file error: wrong value at \'{0}\'. Allowed entries are: {1}'.format(confElem, allowedConfValues[confElem]))
+                        return False
                     configuration[confElem] = modConfig[confElem][0]
 
             elif confElem in ['dispositions', 'ownership', 'construction', 'equipped', 'miscellaneous']:
@@ -211,9 +223,12 @@ def fetch_data_api(config):
     #----------------------- URL CREATION --------------------------------------
     url = "https://www.bezrealitky.cz/vypis/nabidka-{0}/{1}".format(configuration['ad_type'], configuration['property_type'])
 
+    if configuration['district']:
+        configuration['district'] = bezrealitky_districtTranslate[configuration['district']]
+
     for loc in bezrealitky_locationOptions:
         if configuration[loc]:
-           url = url + '/{0}'.format(configuration[loc])
+            url = url + '/{0}'.format(configuration[loc])
 
     if configuration['dispositions']:
         url = url + '/{0}'.format(','.join(configuration['dispositions']))

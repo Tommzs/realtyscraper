@@ -49,6 +49,7 @@ allowedConfValues = {
     'property_type': ['byt', 'dum', 'pozemek', 'garaz', 'kancelar', 'nebytovy-prostor', 'chata-chalupa', 'komercni', 'ostatni'],
     'country': ['ceska-republika', 'slovensko', None],
     'region': ['jihocesky', 'jihomoravsky', 'karlovarsky', 'kralovehradecky', 'liberecky', 'moravskoslezsky', 'olomoucky', 'pardubicky', 'plzensky', 'praha', 'stredocesky', 'ustecky', 'vysocina', 'zlinsky'],
+    'district': ['holesovice', 'nove-mesto', 'zizkov', 'vinohrady'],
     'dispositions': ['garsoniera', '1-kk', '1-1', '2-kk', '2-1', '3-kk', '3-1', '4-kk', '4-1', '5-kk', '5-1', '6-kk', '6-1', '7-kk', '7-1', '6+', 'ostatni'],
     'ownership': ['osobni', 'druzstevni', 'obecni'],
     'construction': ['cihla', 'panel', 'nizkoenergeticky', 'drevostavba', 'ostatni'],
@@ -63,7 +64,7 @@ sreality_url_params = {
     'dispositions': 'category_sub_cb',
     'country': 'locality_country_id',
     'region': 'locality_region_id',
-    'district': 'locality_entity_id',
+    'district': 'region_entity_id',
     'building_condition': 'building_condition',
     'miscellaneous1': 'something_more1',
     'miscellaneous2': 'something_more2',
@@ -115,8 +116,8 @@ sreality_region_translate = {
 sreality_region_id_translate = {
     'zizkov' : 14971,
     'vinohrady' : 14967,
-    'holesovice' : 14959,
-    'nove-mesto' : 14951
+    'holesovice' : 14951,
+    'nove-mesto' : 14959
 }
 
 sreality_dispositions_translate = {
@@ -187,7 +188,7 @@ sreality_special_attributes_division = {
 }
 
 sreality_multipleChoice_options = [
-    'dispositions', 'region', 'district', 'building_condition', 'construction', 'ownership']
+    'dispositions', 'region', 'building_condition', 'construction', 'ownership']
 sreality_interval_options = {
     'floor': ['floor_from', 'floor_to'],
     'area': ['area_from', 'area_to'],
@@ -392,6 +393,9 @@ def fetch_data_api(config):
 
     if configuration['country']:
         url = url + '{0}={1}&'.format(sreality_url_params['country'], configuration['country'])
+
+    if configuration['district']:
+        url = url + '{0}={1}&region_entity_type=ward&'.format(sreality_url_params['district'], configuration['district'][0])
 
     multipleChoice_options = sreality_multipleChoice_options
     if configuration['miscellaneous']:
